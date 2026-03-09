@@ -11,12 +11,16 @@ DATA_FILE = "submissions.csv"
 TEMPLATE_FILE = "template.xlsx"
 EXPORT_PASSWORD = "907"  # 导出密码
 
+# 字段列表
+FIELDS = [
+    "部门", "工号", "姓名", "序列", "编制类型", 
+    "调整类别", "可推荐方向", "计划完成时间", "实际完成时间",
+    "年龄", "第一学历教育程度（取人力月报数据）", "第一学历毕业院校", "第一学历院校类型"
+]
+
 # 初始化CSV文件
 if not os.path.exists(DATA_FILE):
-    df = pd.DataFrame(columns=[
-        "工号", "姓名", "二级部门", "岗位名称", "序列", 
-        "第一学历类型", "第一学历", "毕业院校", "提交时间"
-    ])
+    df = pd.DataFrame(columns=FIELDS + ["提交时间"])
     df.to_csv(DATA_FILE, index=False, encoding="utf-8-sig")
 
 # 页面标题
@@ -32,16 +36,7 @@ with tab1:
     st.markdown("请下载下方模板，填写完成后上传")
     
     # 创建模板DataFrame
-    template_data = pd.DataFrame({
-        "工号": [""],
-        "姓名": [""],
-        "二级部门": [""],
-        "岗位名称": [""],
-        "序列": [""],
-        "第一学历类型": [""],
-        "第一学历": [""],
-        "毕业院校": [""]
-    })
+    template_data = pd.DataFrame({field: [""] for field in FIELDS})
     
     # 保存模板文件
     template_data.to_excel(TEMPLATE_FILE, index=False)
@@ -54,7 +49,7 @@ with tab1:
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         )
     
-    st.info("💡 提示：请按模板格式填写，标 * 为必填项")
+    st.info("💡 提示：请按模板格式填写")
 
 # ========== 标签2：上传名单 ==========
 with tab2:
@@ -68,10 +63,7 @@ with tab2:
             df_upload = pd.read_excel(uploaded_file)
             
             # 检查必要的列
-            required_cols = ["工号", "姓名", "二级部门", "岗位名称", "序列", 
-                           "第一学历类型", "第一学历", "毕业院校"]
-            
-            missing_cols = [col for col in required_cols if col not in df_upload.columns]
+            missing_cols = [col for col in FIELDS if col not in df_upload.columns]
             
             if missing_cols:
                 st.error(f"❌ 模板列不完整，缺少：{', '.join(missing_cols)}")
@@ -121,7 +113,7 @@ with tab3:
             # 统计信息
             col1, col2, col3 = st.columns(3)
             col1.metric("总提交人数", len(df_all))
-            col2.metric("涉及部门数", df_all["二级部门"].nunique())
+            col2.metric("涉及部门数", df_all["部门"].nunique())
             col3.metric("最新提交", df_all["提交时间"].max())
             
             st.markdown("---")
